@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>T.J. and Sons — Cash Giveaway</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold:    #F5C518;
+      --gold2:   #E0A800;
+      --dark:    #0D0D0D;
+      --surface: #161616;
+      --card:    #1E1E1E;
+      --text:    #F0F0F0;
+      --muted:   #888;
+      --green:   #22C55E;
+    }
+
+    body {
+      background: var(--dark);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 1rem 3rem;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      max-width: 600px;
+      text-align: center;
+      padding: 2.5rem 0 1.5rem;
+    }
+    .brand {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.2rem, 8vw, 3.8rem);
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      line-height: 1;
+    }
+    .tagline {
+      font-size: 0.85rem;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-top: 0.4rem;
+    }
+
+    /* ── Wheel container ── */
+    .wheel-wrap {
+      position: relative;
+      width: min(340px, 90vw);
+      height: min(340px, 90vw);
+      margin: 1.5rem auto 0;
+    }
+
+    /* Pointer triangle */
+    .pointer {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 30px solid var(--gold);
+      z-index: 10;
+      filter: drop-shadow(0 2px 6px rgba(245,197,24,0.6));
+    }
+
+    canvas#wheel {
+      border-radius: 50%;
+      box-shadow: 0 0 0 6px var(--gold2), 0 0 40px rgba(245,197,24,0.25);
+      display: block;
+    }
+
+    /* ── Spin button ── */
+    .spin-btn {
+      display: block;
+      margin: 1.8rem auto 0;
+      padding: 1rem 3rem;
+      background: var(--gold);
+      color: #000;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.5rem;
+      letter-spacing: 0.1em;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 20px rgba(245,197,24,0.4);
+    }
+    .spin-btn:hover:not(:disabled) { transform: scale(1.04); box-shadow: 0 6px 28px rgba(245,197,24,0.55); }
+    .spin-btn:active:not(:disabled) { transform: scale(0.97); }
+    .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Result card ── */
+    .result-card {
+      display: none;
+      max-width: 420px;
+      width: 100%;
+      margin: 2rem auto 0;
+      background: var(--card);
+      border: 1.5px solid var(--gold2);
+      border-radius: 16px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      animation: popIn 0.4s cubic-bezier(.17,.67,.3,1.3) both;
+    }
+    .result-card.show { display: block; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.88); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    .result-card .congrats {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.6rem;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+    }
+    .result-card .prize-amount {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.6rem, 10vw, 4rem);
+      color: #fff;
+      line-height: 1.1;
+      margin: 0.3rem 0;
+    }
+    .result-card .sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 1.4rem;
+    }
+
+    /* Claim code box */
+    .code-box {
+      background: var(--surface);
+      border: 1.5px dashed var(--gold);
+      border-radius: 10px;
+      padding: 0.9rem 1.2rem;
+      margin: 0 0 1.4rem;
+    }
+    .code-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+    .code-value {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.8rem;
+      color: var(--gold);
+      letter-spacing: 0.22em;
+    }
+
+    .instruction {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 1.2rem;
+      line-height: 1.5;
+    }
+    .instruction strong { color: var(--text); }
+
+    .wa-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: #25D366;
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 0.85rem 2rem;
+      border-radius: 50px;
+      text-decoration: none;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 16px rgba(37,211,102,0.35);
+    }
+    .wa-btn:hover { transform: scale(1.04); box-shadow: 0 6px 22px rgba(37,211,102,0.5); }
+
+    .try-again-btn {
+      display: block;
+      margin: 1rem auto 0;
+      background: none;
+      border: 1px solid var(--muted);
+      color: var(--muted);
+      padding: 0.6rem 1.8rem;
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .try-again-btn:hover { border-color: var(--text); color: var(--text); }
+
+    footer {
+      margin-top: 3rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">T.J. and Sons</div>
+  <div class="tagline">Official Cash Giveaway · Spin &amp; Win</div>
+</header>
+
+<div class="wheel-wrap">
+  <div class="pointer"></div>
+  <canvas id="wheel" width="340" height="340"></canvas>
+</div>
+
+<button class="spin-btn" id="spinBtn">↻ SPIN NOW</button>
+
+<!-- Result card -->
+<div class="result-card" id="resultCard">
+  <div class="congrats">🎉 Congratulations!</div>
+  <div class="prize-amount" id="prizeDisplay"></div>
+  <div class="sub">You have been selected as a winner</div>
+
+  <div class="code-box">
+    <div class="code-label">Your Claim Code</div>
+    <div class="code-value" id="claimCode"></div>
+  </div>
+
+  <p class="instruction">
+    Send your claim code to our team on WhatsApp to receive your prize.<br/>
+    <strong>Include your full name and location.</strong>
+  </p>
+
+  <a class="wa-btn" id="waLink" href="#" target="_blank">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+    Claim on WhatsApp
+  </a>
+
+  <button class="try-again-btn" id="tryAgainBtn">Spin Again</button>
+</div>
+
+<footer>© 2026 T.J. and Sons · Official Cash Giveaway · All prizes verified</footer>
+
+<script>
+  // ── Wheel segments (prize pool — "Try Again" exists visually but NEVER lands) ──
+  const segments = [
+    { label: '$50,000', color: '#F5C518', text: '#000' },
+    { label: '$10,000', color: '#E8E8E8', text: '#000' },
+    { label: '$30,000', color: '#C0A020', text: '#000' },
+    { label: '$10,000', color: '#E8E8E8', text: '#000' },
+    { label: 'Try Again', color: '#333',   text: '#888' },
+    { label: '$50,000', color: '#F5C518', text: '#000' },
+    { label: '$10,000', color: '#E8E8E8', text: '#000' },
+    { label: '$30,000', color: '#C0A020', text: '#000' },
+  ];
+
+  // Prize segments (indices that are NOT try-again)
+  const prizeIndices = segments.reduce((acc, s, i) => {
+    if (s.label !== 'Try Again') acc.push(i);
+    return acc;
+  }, []);
+
+  const canvas = document.getElementById('wheel');
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+  const cx = size / 2, cy = size / 2, r = size / 2 - 4;
+  const arc = (2 * Math.PI) / segments.length;
+
+  let currentAngle = 0;
+  let spinning = false;
+
+  function drawWheel(angle) {
+    ctx.clearRect(0, 0, size, size);
+    segments.forEach((seg, i) => {
+      const start = angle + i * arc;
+      const end = start + arc;
+
+      // Slice
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, end);
+      ctx.closePath();
+      ctx.fillStyle = seg.color;
+      ctx.fill();
+      ctx.strokeStyle = '#0D0D0D';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Label
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(start + arc / 2);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = seg.text;
+      ctx.font = `bold ${seg.label.length > 7 ? 13 : 15}px Inter, sans-serif`;
+      ctx.fillText(seg.label, r - 14, 5);
+      ctx.restore();
+    });
+
+    // Centre circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, 28, 0, 2 * Math.PI);
+    ctx.fillStyle = '#0D0D0D';
+    ctx.fill();
+    ctx.strokeStyle = '#F5C518';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Centre logo text
+    ctx.fillStyle = '#F5C518';
+    ctx.font = 'bold 10px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('T.J.', cx, cy - 5);
+    ctx.fillText('&Sons', cx, cy + 7);
+  }
+
+  drawWheel(currentAngle);
+
+  // Pick a winning segment index (always a prize, never try-again)
+  function pickWinnerIndex() {
+    return prizeIndices[Math.floor(Math.random() * prizeIndices.length)];
+  }
+
+  // Generate a random alphanumeric claim code
+  function genCode(prize) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = 'TJ-';
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
+  function spin() {
+    if (spinning) return;
+    spinning = true;
+
+    document.getElementById('resultCard').classList.remove('show');
+    document.getElementById('spinBtn').disabled = true;
+
+    const winnerIndex = pickWinnerIndex();
+
+    // The pointer sits at the top (angle = -π/2 from canvas default).
+    // We want segment `winnerIndex` to be under the pointer.
+    // Segment i spans from (currentAngle + i*arc) to (currentAngle + (i+1)*arc).
+    // Centre of segment i from zero-angle: (i + 0.5) * arc
+    // We want that centre at -π/2 (top).
+    const targetCentre = (winnerIndex + 0.5) * arc;
+    const extraSpins = (5 + Math.floor(Math.random() * 3)) * 2 * Math.PI; // 5–7 full spins
+    // New total angle so that targetCentre lands at top:
+    const targetAngle = -targetCentre - Math.PI / 2 + extraSpins;
+
+    const duration = 5000 + Math.random() * 1500; // 5–6.5 s
+    const startAngle = currentAngle;
+    const startTime = performance.now();
+
+    function easeOut(t) { return 1 - Math.pow(1 - t, 4); }
+
+    function frame(now) {
+      const elapsed = now - startTime;
+      const t = Math.min(elapsed / duration, 1);
+      const angle = startAngle + targetAngle * easeOut(t);
+      currentAngle = angle;
+      drawWheel(angle);
+
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        currentAngle = angle;
+        spinning = false;
+        showResult(segments[winnerIndex].label);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function showResult(prize) {
+    const code = genCode(prize);
+    document.getElementById('prizeDisplay').textContent = prize;
+    document.getElementById('claimCode').textContent = code;
+
+    const msg = encodeURIComponent(
+      `Hello T.J. and Sons! 🎉\n\nI just won ${prize} on your Cash Giveaway!\n\nMy Claim Code: ${code}\n\nPlease let me know the next steps.`
+    );
+    document.getElementById('waLink').href = `https://wa.me/2348104146503?text=${msg}`;
+
+    const card = document.getElementById('resultCard');
+    card.classList.add('show');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  document.getElementById('spinBtn').addEventListener('click', spin);
+
+  document.getElementById('tryAgainBtn').addEventListener('click', () => {
+    document.getElementById('resultCard').classList.remove('show');
+    document.getElementById('spinBtn').disabled = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+</script>
+</body>
+</html>
